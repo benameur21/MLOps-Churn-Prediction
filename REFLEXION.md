@@ -11,3 +11,27 @@ No, because I saved all three models using the same filename `model.pkl`. Each n
 **3. Can a classmate reproduce our work on another machine?**
 
 Yes, my classmate can clone my GitHub repository and get the code and dataset. However, they need to create a new virtual environment, install the required libraries and train the model again because `venv/` and `model.pkl` are not included in the repository.
+
+
+##### TP2 
+
+### **Open Questions**
+
+**1. Which is the best model? Can you prove it?**
+
+The best model is the one with the highest F1-score, while also considering accuracy, precision, and recall. With MLflow, I can compare all experiments using their recorded metrics and identify the best-performing model.
+
+**2. Can you retrieve exactly the model from Experiment 1?**
+
+Yes. MLflow saves each trained model separately as an artifact for each run. I can retrieve the exact model from Experiment 1 using its run ID, even if I have trained other models afterward.
+
+**3. Can a classmate reproduce your work on another machine?**
+
+Yes. A classmate can clone my GitHub repository, install the required libraries using `requirements.txt`, and run the Python scripts. They can also reproduce the experiments and compare the results using MLflow.
+
+
+| Open question                                               | Answer with MLflow                                                                                                                                                                                                           |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Which is the best model? Can you prove it?**              | Yes — the MLflow interface (or `search_runs`) sorts the runs by F1-score. The results are timestamped and saved.                                                                                                             |
+| **Can you retrieve exactly the model from Experiment 1?**   | Yes — `mlflow.sklearn.load_model("runs:/<id>/model")` reloads the model from a specific run.                                                                                                                                 |
+| **Can a classmate reproduce your work on another machine?** | Partially — the code (Git), parameters, and library versions (`requirements.txt` from the run) are available. However, reproducing the exact same environment remains a challenge. Docker (TP5–TP6) will address this issue. |
