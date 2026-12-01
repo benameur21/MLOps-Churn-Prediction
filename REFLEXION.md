@@ -35,3 +35,13 @@ Yes. A classmate can clone my GitHub repository, install the required libraries 
 | **Which is the best model? Can you prove it?**              | Yes — the MLflow interface (or `search_runs`) sorts the runs by F1-score. The results are timestamped and saved.                                                                                                             |
 | **Can you retrieve exactly the model from Experiment 1?**   | Yes — `mlflow.sklearn.load_model("runs:/<id>/model")` reloads the model from a specific run.                                                                                                                                 |
 | **Can a classmate reproduce your work on another machine?** | Partially — the code (Git), parameters, and library versions (`requirements.txt` from the run) are available. However, reproducing the exact same environment remains a challenge. Docker (TP5–TP6) will address this issue. |
+
+
+
+### **Step 10 **
+
+| Open question                                         | Answer using the Model Registry and API                                                                                                   |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **How can we officially designate the model to use?** | Using the `champion` alias: `models:/churn-model@champion` points to the selected version, and we can move it with a single line of code. |
+| **How can an application use the model?**             | Through a web request to the API: `POST /predict` with a JSON payload. The response contains the prediction.                              |
+| **What happens when we change the champion?**         | We move the alias and restart the API. The API code and client applications do not need to change.                                        |
