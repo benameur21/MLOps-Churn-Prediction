@@ -1,0 +1,53 @@
+# Two services: the MLflow server and our API
+services:
+  # ----- Service 1: MLflow server (tracking + Registry) -----
+  mlflow:
+    # Official image, downloaded from the ghcr.io registry
+    image: ghcr.io/mlflow/mlflow:v3.17.1
+
+    # Startup command
+    # --host 0.0.0.0: accessible to other containers
+    # --backend-store-uri: SQLite database for runs and the Registry
+    # --artifacts-destination: directory where models are stored
+    # --allowed-hosts: accepted hostnames (otherwise, HTTP 403)
+    command: >
+      mlflow server --host 0.0.0.0 --port 5000
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --artifacts-destination /mlflow/artifacts
+      --allowed-hosts mlflow:5000,localhost:5000
+
+    # MLflow interface accessible at http://localhost:5000
+    ports:
+      - "5000:5000"
+
+    # Volume: the /mlflow directory persists even if the container is deleted
+    volumes:
+      - mlflow-data:/mlflow
+
+  # ----- Service 2: Our API -----
+  api:
+    # Build the image using the Dockerfile in the current directory
+    build: .
+
+    ports:
+      - "8000:8000"
+
+    # Configuration read by app.py
+    environment:
+      # The service NAME is used as the address on the Compose network
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+
+      # Load the champion model from the Registry
+      # (overrides the ENV value defined in the Dockerfile)
+      MODEL_URI: models:/churn-model@champion
+
+    # Start MLflow before starting the API
+    depends_on:
+      - mlflow
+
+    # Safety measure: restart the API if it stops due to an error
+    restart: on-failure
+
+# Declaration of the named volume used by MLflow
+volumes:
+  mlflow-data:

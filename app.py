@@ -1,60 +1,59 @@
 
-# ===== 1. Import the libraries =====
+# ===== 1. Import libraries =====
+import os  # Read environment variables
 from typing import Literal  # Restrict the possible values of a field
-
-import mlflow  # Load the model from the Model Registry
+import mlflow  # Load the model (Registry or folder)
 import mlflow.sklearn
 import pandas as pd  # Create the DataFrame expected by the model
-
 from fastapi import FastAPI  # API framework
-from pydantic import BaseModel  # Define and validate incoming data
-
+from pydantic import BaseModel  # Describe and validate incoming data
 
 # ===== 2. Create the application =====
-app = FastAPI(title="Churn Prediction API")  # Title displayed on the /docs page
+app = FastAPI(title="Churn Prediction API")  # The title appears on the /docs page
 
+# ===== 3. Read configuration from environment variables =====
+# Nothing is hardcoded: the same code works locally, in a standalone
+# container, or in Docker Compose. Only the variables change.
+# os.getenv("NAME", "value"): returns the variable value or the default value
+# if the variable does not exist.
+TRACKING_URI = os.getenv("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db")
+MODEL_URI = os.getenv("MODEL_URI", "models:/churn-model@champion")
 
-# ===== 3. Load the champion model ONCE at startup =====
-# (Reloading it for every request would make the API very slow)
-mlflow.set_tracking_uri("sqlite:///mlflow.db")
+# ===== 4. Load the champion model ONCE at startup =====
+# MODEL_URI can be a Registry URI (models:/...) or a regular folder (model)
+mlflow.set_tracking_uri(TRACKING_URI)
+model = mlflow.sklearn.load_model(MODEL_URI)
+print(f"Model loaded from: {MODEL_URI}")
 
-model = mlflow.sklearn.load_model("models:/churn-model@champion")
-
-
-# ===== 4. Define the expected input data (automatically validated) =====
+# ===== 5. Define the expected data (automatically validated) =====
 class Client(BaseModel):
     age: int  # Integer
     salaire: float  # Decimal number
-    abonnement: Literal["Basique", "Standard", "Premium"]  # Three possible values
+    abonnement: Literal["Basique", "Standard", "Premium"]  # 3 possible values
     anciennete: float
     consommation: float
 
-
-# ===== 5. /health route: Check whether the API is running =====
-@app.get("/health")  # GET: retrieve information without sending data
+# ===== 6. /health route: check whether the API is running =====
+@app.get("/health")
 def health():
     return {"status": "ok"}
 
-
-# ===== 6. /predict route: Receive a customer and return a prediction =====
-@app.post("/predict")  # POST: send customer data
-def predict(client: Client):  # FastAPI validates the received JSON using Client
-
-    # a) Convert the received customer into a one-row DataFrame
+# ===== 7. /predict route: receive a customer and return a prediction =====
+@app.post("/predict")
+def predict(client: Client):
+    # a) Convert the received customer data into a one-row DataFrame
     row = pd.DataFrame([client.model_dump()])
 
     # b) Convert the "abonnement" text into 0/1 columns, as during training
     row = pd.get_dummies(row)
 
-    # c) Keep the model's expected columns in the correct order;
-    # missing columns are filled with 0
+    # c) Keep the model's columns in the correct order; missing columns get 0
     row = row.reindex(columns=model.feature_names_in_, fill_value=0)
 
-    # d) Make a prediction: 1 = customer leaves, 0 = customer stays
-    prediction = int(model.predict(row)[0])
+    # d) Make a prediction: 1 = leaves, 0 = stays
+    result = int(model.predict(row)[0])
 
     return {
-        "churn": prediction,
-        "message": "The customer will leave" if prediction == 1
-                   else "The customer will stay"
+        "churn": result,
+        "message": "The customer will leave" if result == 1 else "The customer will stay"
     }
