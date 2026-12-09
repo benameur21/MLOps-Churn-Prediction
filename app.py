@@ -36,7 +36,7 @@ class Client(BaseModel):
 # ===== 6. /health route: check whether the API is running =====
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    return {"status": "ko"}
 
 # ===== 7. /predict route: receive a customer and return a prediction =====
 @app.post("/predict")
