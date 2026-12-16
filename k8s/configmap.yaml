@@ -1,0 +1,12 @@
+
+apiVersion: v1
+kind: ConfigMap
+
+metadata:
+  name: churn-config
+  namespace: churn
+
+data:
+  # Each entry becomes an environment variable inside the Pod
+  # MODEL_URI: Where app.py loads the model from
+  MODEL_URI: "model"

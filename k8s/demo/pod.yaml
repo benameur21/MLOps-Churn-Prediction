@@ -1,0 +1,16 @@
+apiVersion: v1 # API version for this type of object
+kind: Pod # Type of Kubernetes object to create
+
+metadata:
+  name: churn-pod # Pod name, unique within the namespace
+  namespace: churn # Workspace created in Step 2
+  labels:
+    app: churn-api # Label used to identify and find this Pod later
+
+spec:
+  containers:
+    - name: api # Container name inside the Pod
+      image: churn-api:1.0 # Image copied into the cluster in Step 3
+      imagePullPolicy: IfNotPresent # Download the image only if it is not already available locally
+      ports:
+        - containerPort: 8000 # Port on which the API listens (informational)
